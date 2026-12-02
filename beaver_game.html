@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Бобр-строитель: Плотина</title>
+  <style>
+    :root {
+      --panel: rgba(48, 33, 18, 0.88);
+      --panel-border: #c9a86a;
+      --text: #f3e4c3;
+      --accent: #7ec8e3;
+      --good: #8fd694;
+      --warn: #f0c36a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px;
+      background: radial-gradient(circle at top, #5a4a32 0%, #2b2116 55%, #18120c 100%);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .wrap {
+      width: min(1240px, 100%);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 42px);
+      text-align: center;
+      letter-spacing: 1px;
+      text-shadow: 0 2px 8px rgba(0,0,0,.45);
+    }
+    .subtitle {
+      text-align: center;
+      margin: 0 0 14px;
+      color: #ddc89a;
+      font-size: 16px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 14px;
+      align-items: start;
+    }
+    .game-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1200 / 800;
+      border: 4px solid #7a5a32;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 14px 40px rgba(0,0,0,.45);
+      background: #d8c99f;
+    }
+    .game-shell img, .game-shell canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .game-shell img { user-select: none; pointer-events: none; }
+    .game-shell canvas { cursor: default; }
+    .panel {
+      background: var(--panel);
+      border: 2px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.35);
+      backdrop-filter: blur(2px);
+    }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      color: #f4d58d;
+      border-bottom: 1px solid rgba(201,168,106,.45);
+      padding-bottom: 6px;
+    }
+    .stat { margin: 8px 0; font-size: 16px; line-height: 1.35; }
+    .stat strong { color: #fff1cf; }
+    .bar {
+      height: 14px;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(201,168,106,.5);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar > div {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #5fa7c2, #8fd694);
+      transition: width .2s ease;
+    }
+    .keys {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .hint {
+      margin-top: 10px;
+      padding: 10px;
+      background: rgba(0,0,0,.18);
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #efe0c0;
+      min-height: 62px;
+    }
+    .goal { color: var(--warn); font-weight: bold; }
+    .win {
+      color: var(--good);
+      font-weight: bold;
+      font-size: 17px;
+    }
+    .legend-item { margin: 6px 0; font-size: 15px; }
+    .dot {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      vertical-align: middle;
+      margin-right: 6px;
+      border: 1px solid rgba(0,0,0,.3);
+    }
+    button {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 15px;
+      color: #2b2116;
+      background: linear-gradient(#f0d28a, #c9a86a);
+      border: 1px solid #8a6a3f;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.04); }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Бобр-строитель: Плотина</h1>
+    <p class="subtitle">Собирай ресурсы в лесу и построй плотину на реке</p>
+    <div class="layout">
+      <div class="game-shell" id="gameShell">
+        <img src="карта_леса.svg" alt="Карта леса">
+        <canvas id="game" width="1200" height="800"></canvas>
+      </div>
+      <aside class="panel">
+        <h2>Ресурсы</h2>
+        <div class="stat">🪵 Дерево: <strong id="wood">0</strong> / <span id="woodNeed">10</span></div>
+        <div class="stat">🪨 Камень: <strong id="stone">0</strong> / <span id="stoneNeed">4</span></div>
+        <div class="stat">🟤 Глина: <strong id="clay">0</strong> / <span id="clayNeed">4</span></div>
+
+        <h2 style="margin-top:14px">Плотина</h2>
+        <div class="stat">Прогресс: <strong id="damPct">0%</strong></div>
+        <div class="bar"><div id="damBar"></div></div>
+        <div class="stat" id="damStatus">Нужны ресурсы</div>
+
+        <h2 style="margin-top:14px">Управление</h2>
+        <ul class="keys">
+          <li><strong>WASD / стрелки</strong> — двигаться</li>
+          <li><strong>E / Пробел</strong> — собрать / строить</li>
+        </ul>
+        <div class="hint" id="hint">Подойди к дереву, камню или глине и нажми <strong>E</strong>.</div>
+
+        <h2 style="margin-top:14px">Обозначения</h2>
+        <div class="legend-item"><span class="dot" style="background:#5aa34f"></span>Дерево</div>
+        <div class="legend-item"><span class="dot" style="background:#9b9b9b"></span>Камень</div>
+        <div class="legend-item"><span class="dot" style="background:#a86b42"></span>Глина</div>
+        <div class="legend-item"><span class="dot" style="background:#f0c36a"></span>Место плотины</div>
+        <button id="restart">Начать заново</button>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const ui = {
+      wood: document.getElementById('wood'),
+      stone: document.getElementById('stone'),
+      clay: document.getElementById('clay'),
+      woodNeed: document.getElementById('woodNeed'),
+      stoneNeed: document.getElementById('stoneNeed'),
+      clayNeed: document.getElementById('clayNeed'),
+      damPct: document.getElementById('damPct'),
+      damBar: document.getElementById('damBar'),
+      damStatus: document.getElementById('damStatus'),
+      hint: document.getElementById('hint'),
+      restart: document.getElementById('restart')
+    };
+
+    const NEED = { wood: 10, stone: 4, clay: 4 };
+    ui.woodNeed.textContent = NEED.wood;
+    ui.stoneNeed.textContent = NEED.stone;
+    ui.clayNeed.textContent = NEED.clay;
+
+    const damSite = { x: 720, y: 360, r: 58 };
+
+    function makeNodes() {
+      return [
+        // Дерево
+        { id:'w1', type:'wood', x:120, y:120, r:28, amount:2, max:2, label:'Дерево' },
+        { id:'w2', type:'wood', x:260, y:170, r:28, amount:2, max:2, label:'Дерево' },
+        { id:'w3', type:'wood', x:180, y:420, r:28, amount:2, max:2, label:'Дерево' },
+        { id:'w4', type:'wood', x:500, y:120, r:28, amount:2, max:2, label:'Дерево' },
+        { id:'w5', type:'wood', x:920, y:140, r:28, amount:2, max:2, label:'Дерево' },
+        { id:'w6', type:'wood', x:1030, y:430, r:28, amount:2, max:2, label:'Дерево' },
+        { id:'w7', type:'wood', x:520, y:560, r:28, amount:2, max:2, label:'Дерево' },
+        // Камень
+        { id:'s1', type:'stone', x:150, y:640, r:24, amount:1, max:1, label:'Камень' },
+        { id:'s2', type:'stone', x:240, y:690, r:24, amount:1, max:1, label:'Камень' },
+        { id:'s3', type:'stone', x:980, y:190, r:24, amount:1, max:1, label:'Камень' },
+        { id:'s4', type:'stone', x:1060, y:230, r:24, amount:1, max:1, label:'Камень' },
+        { id:'s5', type:'stone', x:860, y:620, r:24, amount:1, max:1, label:'Камень' },
+        // Глина
+        { id:'c1', type:'clay', x:350, y:340, r:24, amount:1, max:1, label:'Глина' },
+        { id:'c2', type:'clay', x:470, y:300, r:24, amount:1, max:1, label:'Глина' },
+        { id:'c3', type:'clay', x:610, y:410, r:24, amount:1, max:1, label:'Глина' },
+        { id:'c4', type:'clay', x:860, y:470, r:24, amount:1, max:1, label:'Глина' },
+        { id:'c5', type:'clay', x:960, y:520, r:24, amount:1, max:1, label:'Глина' },
+      ];
+    }
+
+    let state;
+    function reset() {
+      state = {
+        player: { x: 560, y: 360, r: 18, speed: 220, dir: 1 },
+        inv: { wood: 0, stone: 0, clay: 0 },
+        nodes: makeNodes(),
+        damBuilt: 0, // 0..1
+        won: false,
+        msg: 'Подойди к ресурсу и нажми E, чтобы собрать.',
+        msgTimer: 2.5
+      };
+      updateUI();
+    }
+
+    const keys = new Set();
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLower();
+      if (["arrowup","arrowdown","arrowleft","arrowright"," ","w","a","s","d","e"].includes(k) || e.code === 'Space') {
+        e.preventDefault();
+      }
+      keys.add(k);
+      if (k === 'e' || e.code === 'Space') interact();
+    }, { passive: false });
+    window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+    ui.restart.addEventListener('click', reset);
+
+    function dist(a,b) { return Math.hypot(a.x-b.x, a.y-b.y); }
+
+    function nearestNode() {
+      let best = null;
+      let bestD = Infinity;
+      for (const n of state.nodes) {
+        if (n.amount <= 0) continue;
+        const d = dist(state.player, n);
+        if (d < n.r + state.player.r + 18 && d < bestD) {
+          best = n; bestD = d;
+        }
+      }
+      return best;
+    }
+
+    function canBuild() {
+      return state.inv.wood >= NEED.wood && state.inv.stone >= NEED.stone && state.inv.clay >= NEED.clay;
+    }
+
+    function interact() {
+      if (state.won) return;
+      // Build dam first if at site
+      if (dist(state.player, damSite) < damSite.r + state.player.r) {
+        if (state.damBuilt >= 1) {
+          setMsg('Плотина уже построена! Лесная река под контролем.');
+          return;
+        }
+        if (canBuild()) {
+          state.inv.wood -= NEED.wood;
+          state.inv.stone -= NEED.stone;
+          state.inv.clay -= NEED.clay;
+          state.damBuilt = 1;
+          state.won = true;
+          setMsg('Отлично! Плотина построена. Бобр доволен!', 999);
+          updateUI();
+          return;
+        } else {
+          const missing = [];
+          if (state.inv.wood < NEED.wood) missing.push(`дерево ${NEED.wood - state.inv.wood}`);
+          if (state.inv.stone < NEED.stone) missing.push(`камень ${NEED.stone - state.inv.stone}`);
+          if (state.inv.clay < NEED.clay) missing.push(`глина ${NEED.clay - state.inv.clay}`);
+          setMsg('Для плотины не хватает: ' + missing.join(', ') + '.');
+          updateUI();
+          return;
+        }
+      }
+
+      const n = nearestNode();
+      if (!n) { setMsg('Рядом нет ресурсов. Ищи деревья, камни или глину.'); return; }
+      n.amount -= 1;
+      state.inv[n.type] += 1;
+      const names = { wood: 'дерево', stone: 'камень', clay: 'глина' };
+      setMsg(`Собрано: ${names[n.type]} +1.`);
+      if (n.amount <= 0) setMsg(`${n.label}: ресурс исчерпан здесь.`);
+      updateUI();
+    }
+
+    function setMsg(text, timer=2.8) {
+      state.msg = text;
+      state.msgTimer = timer;
+      ui.hint.innerHTML = text;
+    }
+
+    function updateUI() {
+      ui.wood.textContent = state.inv.wood;
+      ui.stone.textContent = state.inv.stone;
+      ui.clay.textContent = state.inv.clay;
+      const pct = Math.round(state.damBuilt * 100);
+      ui.damPct.textContent = pct + '%';
+      ui.damBar.style.width = pct + '%';
+      if (state.won) {
+        ui.damStatus.innerHTML = '<span class="win">Плотина готова!</span>';
+      } else if (canBuild()) {
+        ui.damStatus.innerHTML = '<span class="goal">Можно строить! Иди к месту плотины.</span>';
+      } else {
+        ui.damStatus.textContent = 'Собери ресурсы для строительства';
+      }
+      if (state.msgTimer > 0) ui.hint.innerHTML = state.msg;
+    }
+
+    function update(dt) {
+      const p = state.player;
+      let dx = 0, dy = 0;
+      if (keys.has('w') || keys.has('arrowup')) dy -= 1;
+      if (keys.has('s') || keys.has('arrowdown')) dy += 1;
+      if (keys.has('a') || keys.has('arrowleft')) { dx -= 1; p.dir = -1; }
+      if (keys.has('d') || keys.has('arrowright')) { dx += 1; p.dir = 1; }
+      if (dx || dy) {
+        const len = Math.hypot(dx, dy) || 1;
+        p.x += (dx / len) * p.speed * dt;
+        p.y += (dy / len) * p.speed * dt;
+        p.x = Math.max(p.r, Math.min(W - p.r, p.x));
+        p.y = Math.max(p.r, Math.min(H - p.r, p.y));
+      }
+
+      if (state.msgTimer > 0) {
+        state.msgTimer -= dt;
+        if (state.msgTimer <= 0 && !state.won) {
+          const n = nearestNode();
+          if (dist(p, damSite) < damSite.r + p.r) {
+            ui.hint.innerHTML = canBuild() ? 'Нажми <strong>E</strong>, чтобы построить плотину.' : 'Это место для плотины. Принеси ресурсы и нажми <strong>E</strong>.';
+          } else if (n) {
+            const names = { wood: 'дерево', stone: 'камень', clay: 'глину' };
+            ui.hint.innerHTML = `Рядом: <strong>${names[n.type]}</strong>. Нажми <strong>E</strong>, чтобы собрать.`;
+          } else {
+            ui.hint.innerHTML = 'Исследуй лес: собирай дерево, камень и глину для плотины.';
+          }
+        }
+      }
+    }
+
+    function drawNode(n) {
+      if (n.amount <= 0) return;
+      const colors = { wood: '#4f9a45', stone: '#8f8f8f', clay: '#a86b42' };
+      const icons = { wood: '🌲', stone: '🪨', clay: '🟤' };
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = colors[n.type];
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,245,220,.9)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#fff8e8';
+      ctx.font = '24px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(icons[n.type], n.x, n.y + 1);
+      ctx.font = 'bold 14px Georgia';
+      ctx.fillStyle = '#2b2116';
+      ctx.fillText(String(n.amount), n.x, n.y - n.r - 10);
+      ctx.restore();
+    }
+
+    function drawDam() {
+      ctx.save();
+      // site
+      ctx.beginPath();
+      ctx.arc(damSite.x, damSite.y, damSite.r, 0, Math.PI * 2);
+      ctx.fillStyle = state.won ? 'rgba(143,214,148,0.18)' : 'rgba(240,195,106,0.16)';
+      ctx.fill();
+      ctx.strokeStyle = state.won ? '#8fd694' : '#f0c36a';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 8]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // dam structure
+      if (state.damBuilt > 0) {
+        ctx.translate(damSite.x, damSite.y);
+        ctx.rotate(0.95);
+        ctx.fillStyle = '#8b6238';
+        ctx.strokeStyle = '#5a3d22';
+        ctx.lineWidth = 3;
+        ctx.fillRect(-70, -22, 140, 44);
+        ctx.strokeRect(-70, -22, 140, 44);
+        ctx.strokeStyle = 'rgba(90,61,34,.7)';
+        ctx.lineWidth = 2;
+        for (let x=-55; x<=55; x+=15) { ctx.beginPath(); ctx.moveTo(x,-22); ctx.lineTo(x,22); ctx.stroke(); }
+        ctx.fillStyle = '#6d8b7a';
+        for (let i=0;i<5;i++) { ctx.beginPath(); ctx.arc(-45+i*22, -28, 6, 0, Math.PI*2); ctx.fill(); }
+      }
+
+      ctx.restore();
+      ctx.save();
+      ctx.fillStyle = '#fff1cf';
+      ctx.font = 'bold 16px Georgia';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(43,33,22,.75)';
+      ctx.lineWidth = 4;
+      ctx.strokeText(state.won ? 'Плотина построена' : 'Место для плотины', damSite.x, damSite.y - damSite.r - 14);
+      ctx.fillText(state.won ? 'Плотина построена' : 'Место для плотины', damSite.x, damSite.y - damSite.r - 14);
+      ctx.restore();
+    }
+
+    function drawPlayer() {
+      const p = state.player;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(p.dir, 1);
+
+      // shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.beginPath(); ctx.ellipse(0, 16, 18, 7, 0, 0, Math.PI*2); ctx.fill();
+
+      // tail
+      ctx.fillStyle = '#6b4a2d';
+      ctx.strokeStyle = '#4a311c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-30, -4, 18, 26, 5);
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(74,49,28,.45)';
+      for(let y=0;y<5;y++){ ctx.beginPath(); ctx.moveTo(-28,0+y*5); ctx.lineTo(-14,0+y*5); ctx.stroke(); }
+
+      // body
+      ctx.fillStyle = '#8b6238';
+      ctx.strokeStyle = '#4a311c';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 20, 16, 0, 0, Math.PI*2);
+      ctx.fill(); ctx.stroke();
+
+      // belly
+      ctx.fillStyle = '#b99263';
+      ctx.beginPath();
+      ctx.ellipse(3, 5, 10, 9, 0, 0, Math.PI*2);
+      ctx.fill();
+
+      // head
+      ctx.fillStyle = '#8b6238';
+      ctx.beginPath();
+      ctx.ellipse(14, -4, 11, 10, 0, 0, Math.PI*2);
+      ctx.fill(); ctx.stroke();
+
+      // ear
+      ctx.fillStyle = '#7a5430';
+      ctx.beginPath(); ctx.arc(9,-13,3,0,Math.PI*2); ctx.fill(); ctx.stroke();
+
+      // eye
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(17,-7,2.8,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#222';
+      ctx.beginPath(); ctx.arc(18,-7,1.4,0,Math.PI*2); ctx.fill();
+
+      // nose/teeth
+      ctx.fillStyle = '#5a3d22';
+      ctx.beginPath(); ctx.arc(24,-2,2.2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fff7df';
+      ctx.fillRect(19,3,3,4); ctx.fillRect(22,3,3,4);
+      ctx.strokeStyle = '#4a311c'; ctx.lineWidth=1;
+      ctx.strokeRect(19,3,3,4); ctx.strokeRect(22,3,3,4);
+
+      ctx.restore();
+
+      // name
+      ctx.save();
+      ctx.fillStyle = '#fff1cf';
+      ctx.font = 'bold 14px Georgia';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(43,33,22,.8)';
+      ctx.lineWidth = 4;
+      ctx.strokeText('Бобр', p.x, p.y - 30);
+      ctx.fillText('Бобр', p.x, p.y - 30);
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      drawDam();
+      for (const n of state.nodes) drawNode(n);
+      drawPlayer();
+
+      if (state.won) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(33, 24, 14, 0.45)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#f6e7c1';
+        ctx.strokeStyle = '#7a5a32';
+        ctx.lineWidth = 6;
+        roundRect(ctx, 300, 290, 600, 190, 16);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#5a3d22';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 44px Georgia';
+        ctx.fillText('Плотина построена!', W/2, 360);
+        ctx.font = '24px Georgia';
+        ctx.fillText('Бобр собрал ресурсы и остановил реку.', W/2, 405);
+        ctx.font = '20px Georgia';
+        ctx.fillText('Нажми «Начать заново», чтобы сыграть ещё раз.', W/2, 445);
+        ctx.restore();
+      }
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x+r, y);
+      ctx.arcTo(x+w, y, x+w, y+h, r);
+      ctx.arcTo(x+w, y+h, x, y+h, r);
+      ctx.arcTo(x, y+h, x, y, r);
+      ctx.arcTo(x, y, x+w, y, r);
+      ctx.closePath();
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.033, (now - last) / 1000);
+      last = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    reset();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

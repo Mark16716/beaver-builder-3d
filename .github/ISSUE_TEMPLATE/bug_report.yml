@@ -1,0 +1,60 @@
+name: 🐞 Сообщение об ошибке
+description: Игра работает неправильно или выдаёт ошибку
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо, что помогаешь сделать игру лучше! Заполни как можно больше полей.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      description: Что нужно сделать, чтобы ошибка повторилась?
+      placeholder: |
+        1. Запустить игру
+        2. Подойти к дереву
+        3. Нажать ЛКМ
+        4. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+      placeholder: Дерево должно упасть и из него должны выпасть брёвна.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактическое поведение
+      placeholder: Дерево исчезло, но брёвна не появились.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Браузер и версия
+      placeholder: Chrome 145, Edge 145, Firefox 140...
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Операционная система
+      placeholder: Windows 11, macOS 15, Ubuntu 24.04...
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Ошибки в консоли
+      description: Открой F12 → Console и скопируй ошибки, если они есть.
+      render: shell
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Скриншоты или видео
+      description: Перетащи файлы сюда, если это поможет понять проблему.

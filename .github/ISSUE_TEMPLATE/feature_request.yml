@@ -1,0 +1,28 @@
+name: 💡 Предложение
+description: Идея новой механики, улучшение или изменение
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Опиши идею и то, какую проблему она решает.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Что хочется добавить или изменить?
+      placeholder: Например, добавить бобрят, которые помогают строить плотину.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Зачем это нужно?
+      placeholder: Это сделает игру интереснее и добавит цель после победы.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Альтернативные варианты
+      placeholder: Можно ли решить задачу иначе?
